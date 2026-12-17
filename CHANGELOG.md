@@ -2,6 +2,12 @@
 
 All notable changes to the "npm-visual-manager" extension will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- **Commands failed when the package manager path contained spaces (macOS/Linux)**: Resolved executable paths are now quoted for the shell, so installs, updates, uninstalls, rollbacks, audits, "why" lookups and version detection work with runtime managers that use folders such as `~/Library/Application Support` ([#14](https://github.com/luisssc/npm-visual-manager/issues/14)).
+
 ## [2.1.0] - 2026-10-20
 
 ### Added

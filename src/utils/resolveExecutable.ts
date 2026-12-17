@@ -158,8 +158,20 @@ function compareSemverDesc(a: string, b: string): number {
 }
 
 /**
+ * Quote a resolved path for /bin/sh, e.g. "~/Library/Application Support/...".
+ * Windows resolves to bare command names, which need no quoting.
+ */
+function quoteForShell(executable: string): string {
+  if (process.platform === 'win32' || /^[\w@%+=:,./-]+$/.test(executable)) {
+    return executable;
+  }
+  return `'${executable.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
  * Replace the first token of a command with its resolved executable.
- * Only replaces common package-manager / node binaries.
+ * Only replaces common package-manager / node binaries. The result is a shell
+ * string, so the executable is quoted when its path requires it.
  */
 export async function resolveCommandPath(command: string): Promise<string> {
   const match = command.match(/^(\S+)(.*)$/);
@@ -177,7 +189,7 @@ export async function resolveCommandPath(command: string): Promise<string> {
 
   const resolved = await resolveExecutable(firstToken);
   if (resolved) {
-    return `${resolved}${rest}`;
+    return `${quoteForShell(resolved)}${rest}`;
   }
 
   return command;
