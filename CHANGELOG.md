@@ -2,7 +2,7 @@
 
 All notable changes to the "npm-visual-manager" extension will be documented in this file.
 
-## [Unreleased]
+## [2.1.1] - 2026-12-17
 
 ### Fixed
 
