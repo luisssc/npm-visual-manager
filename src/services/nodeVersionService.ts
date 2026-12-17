@@ -5,7 +5,7 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import type { PackageManager } from '../../types';
-import { resolveExecutable } from '../utils/resolveExecutable';
+import { resolveCommandPath } from '../utils/resolveExecutable';
 
 const execAsync = promisify(exec);
 
@@ -19,8 +19,7 @@ export interface VersionInfo {
  */
 export async function getNodeVersion(): Promise<string> {
   try {
-    const nodePath = (await resolveExecutable('node')) || 'node';
-    const { stdout } = await execAsync(`${nodePath} --version`, { timeout: 5000 });
+    const { stdout } = await execAsync(await resolveCommandPath('node --version'), { timeout: 5000 });
     return stdout.trim().replace(/^v/, '');
   } catch {
     return 'unknown';
@@ -49,8 +48,7 @@ export async function getPackageManagerVersion(manager: PackageManager): Promise
       default:
         return 'unknown';
     }
-    const binaryPath = (await resolveExecutable(binaryName)) || binaryName;
-    const { stdout } = await execAsync(`${binaryPath} --version`, { timeout: 5000 });
+    const { stdout } = await execAsync(await resolveCommandPath(`${binaryName} --version`), { timeout: 5000 });
     return stdout.trim().replace(/^v/, '');
   } catch {
     return 'unknown';

@@ -13,6 +13,7 @@ vi.mock('vscode', () => ({ window: { createOutputChannel: () => channel } }));
 
 import { runCommand, disposeOutputChannel } from '../commandRunner';
 import { clearExecutableCache } from '../resolveExecutable';
+import { getNodeVersion, getPackageManagerVersion } from '../../services/nodeVersionService';
 
 const directories: string[] = [];
 afterEach(() => {
@@ -71,5 +72,30 @@ describe.skipIf(process.platform !== 'win32')('native Windows command runner', (
   it('rejects process launch errors', async () => {
     const { cwd } = fixture();
     await expect(runCommand('npm --version', { cwd: path.join(cwd, 'missing') })).rejects.toThrow();
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('Unix command runner', () => {
+  it.each(['Application Support', "o'brien $(exit 3) `x`"])('runs executables located in "%s"', async folder => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'npm-manager-'));
+    directories.push(directory);
+    const bin = path.join(directory, folder);
+    fs.mkdirSync(bin);
+    for (const name of ['npm', 'node']) {
+      fs.writeFileSync(
+        path.join(bin, name),
+        '#!/bin/sh\nif [ "$1" = "--version" ]; then echo v1.2.3; else echo "args=$*"; fi\n',
+        { mode: 0o755 }
+      );
+    }
+    vi.stubEnv('PATH', `${bin}:${process.env.PATH ?? ''}`);
+    // Skip the login shell, whose profile could reorder PATH.
+    vi.stubEnv('SHELL', '');
+
+    const result = await runCommand('npm install --save-exact vite@8.4.4', { cwd: directory, showOutput: false });
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain('args=install --save-exact vite@8.4.4');
+    expect(await getNodeVersion()).toBe('1.2.3');
+    expect(await getPackageManagerVersion('npm')).toBe('1.2.3');
   });
 });

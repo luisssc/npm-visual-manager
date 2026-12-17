@@ -241,6 +241,15 @@ describe('resolveCommandPath', () => {
     expect(result).toBe('/usr/bin/npm run build --env=production');
   });
 
+  it.each([
+    ['/Users/user/Library/Application Support/DevCatz/bin/npm', "'/Users/user/Library/Application Support/DevCatz/bin/npm'"],
+    ["/home/o'brien/$(bin)/npm", "'/home/o'\\''brien/$(bin)/npm'"],
+  ])('quotes the executable path %s for the shell', async (executable, quoted) => {
+    setShellResult('/bin/bash -lc "which npm"', { stdout: `${executable}\n` });
+
+    expect(await resolveCommandPath('npm audit --json')).toBe(`${quoted} audit --json`);
+  });
+
   it('handles commands with leading spaces', async () => {
     setShellResult('/bin/bash -lc "which npm"', { stdout: '/usr/bin/npm\n' });
 
